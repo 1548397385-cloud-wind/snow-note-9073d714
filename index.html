@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
+<meta name="theme-color" content="#082939">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>十二月小酒馆</title>
+<style>
+body{background:radial-gradient(ellipse at 50% 85%,#16495c,#06202e 85%);height:100vh;height:100dvh;display:grid;place-items:center;margin:0;color:#ffedd1;text-align:center;font:17px/1.7 'Songti SC',STSong,serif}
+section{padding:8vw}p{letter-spacing:.08em}i{font:32px serif;display:block;color:#ffc874;animation:s 2.6s ease-in-out infinite alternate}
+small{letter-spacing:.15em;color:#ffcf8b}button{border:0;background:#ffda9f;color:#362516;padding:10px 24px;border-radius:100px;font:inherit}
+@keyframes s{to{opacity:.33;transform:scale(.8)}}
+</style>
+<body>
+<section><i>✦</i><p id="msg" role="status">小酒馆正在点灯…</p><small>12 · 21</small><div><button id="retry" hidden onclick="location.reload()">重新打开</button></div></section>
+<script>
+(async function(){
+ const say=t=>document.getElementById('msg').textContent=t;
+ const invite=location.hash.slice(1).split(/[?&]/)[0];
+ if(!/^[0-9a-f]{32}$/i.test(invite))return say('请打开收到的完整邀请链接，记得保留 # 后面的部分。');
+ if(!window.crypto||!crypto.subtle||!window.TextDecoder)return say('请用手机系统浏览器打开完整链接。');
+ try{
+   const response=await fetch('./letter.bin',{credentials:'omit',referrerPolicy:'no-referrer'});
+   if(!response.ok)throw new Error();
+   const data=new Uint8Array(await response.arrayBuffer());
+   const secret=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('winter-invite-v1/'+invite));
+   const key=await crypto.subtle.importKey('raw',secret,'AES-GCM',false,['decrypt']);
+   const body=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},key,data.slice(12));
+   const html=new TextDecoder().decode(body);
+   document.open();
+   document.write(html);
+   document.close();
+ }catch(err){
+   say('没能打开这封信，请检查网络和完整链接。');
+   document.querySelector('small').hidden=true;
+   document.getElementById('retry').hidden=false;
+ }
+})();
+</script>
+</body></html>
